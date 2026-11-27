@@ -1,0 +1,36 @@
+# ── Secrets ────────────────────────────────────────────────────────────
+.env
+*.env.*
+
+# ── Python ──────────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── uv ──────────────────────────────────────────────────────────────────
+# keep uv.lock (reproducible builds), exclude cache
+.uv/
+
+# ── OS / editor ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# ── Generated / Stitch artefacts ────────────────────────────────────────
+stitch_kaushalvaani_voice_interface_ui.zip
+stitch_kaushalvaani_voice_interface_ui/
+
+# ── Test outputs ────────────────────────────────────────────────────────
+*.log
+htmlcov/
+.coverage

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kaushalvaani
+    runtime: python
+    region: singapore          # closest to India
+    plan: free
+    buildCommand: "pip install uv && uv sync --no-dev"
+    startCommand: "uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false            # set manually in Render dashboard
+      - key: PYTHON_VERSION
+        value: "3.12"

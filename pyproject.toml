@@ -1,0 +1,26 @@
+[project]
+name = "kaushalvaani"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Maddy", email = "madhurpratapsingh376@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "edge-tts>=7.3.1",
+    "fastapi>=0.165.0",
+    "google-genai>=3.6.1",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "scikit-learn>=1.9.1",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+kaushalvaani = "kaushalvaani:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
