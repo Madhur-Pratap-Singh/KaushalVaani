@@ -60,7 +60,9 @@
       URL.revokeObjectURL(currentAudioUrl);
       currentAudioUrl = null;
     }
-    stopSpeaking();
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+    }
   }
 
   async function speakText(text, lang) {
