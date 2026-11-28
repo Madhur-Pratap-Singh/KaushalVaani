@@ -8,6 +8,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from app.data.nsqf_categories import NSQF_CATEGORIES, NSQFCategory
+from app.services.groq_client import groq_chat_completion, has_groq_key
 
 
 @dataclass
@@ -123,7 +124,7 @@ def map_text_to_nsqf(text: str, top_k: int = 3) -> list[MappedSkill]:
 
     # Optional Groq or Gemini semantic boost when lexical match is missing or low-confidence
     if not results or results[0].confidence < 0.65:
-        if os.getenv("GROQ_API_KEY"):
+        if has_groq_key():
             groq_mapped = _try_groq_map(text, top_k=top_k)
             if groq_mapped:
                 return groq_mapped
@@ -137,12 +138,10 @@ def map_text_to_nsqf(text: str, top_k: int = 3) -> list[MappedSkill]:
 
 def _try_groq_map(text: str, top_k: int = 3) -> list[MappedSkill]:
     """Semantic classification using Groq (openai/gpt-oss-20b) when GROQ_API_KEY is set."""
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
+    if not has_groq_key():
         return []
     try:
         import json
-        import requests
 
         cat_summary = "\n".join(
             f"- {c['id']}: {c['name']} ({c['sector']}, NSQF {c['nsqf_level']})"
@@ -158,25 +157,16 @@ def _try_groq_map(text: str, top_k: int = 3) -> list[MappedSkill]:
             'Return ONLY valid JSON array (or [] if no occupation/work mentioned): [{"category_id": "...", "confidence": 0.85, "evidence": ["1-2 word keyword"]}]. '
             "Each evidence item MUST be a short 1-3 word tool or skill keyword (under 25 chars), NEVER a full sentence."
         )
-        for attempt in range(2):
-            resp = requests.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={
-                    "model": "openai/gpt-oss-20b",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "reasoning_effort": "low",
-                    "temperature": 0.1,
-                    "max_tokens": 1024,
-                },
-                timeout=12,
-            )
-            if resp.status_code == 429 and attempt == 0:
-                import time
-                time.sleep(2.0)
-                continue
-            break
-        resp.raise_for_status()
+        resp = groq_chat_completion(
+            {
+                "model": "openai/gpt-oss-20b",
+                "messages": [{"role": "user", "content": prompt}],
+                "reasoning_effort": "low",
+                "temperature": 0.1,
+                "max_tokens": 1024,
+            },
+            timeout=12,
+        )
         raw = (resp.json()["choices"][0]["message"]["content"] or "").strip()
         start = raw.find("[")
         end = raw.rfind("]") + 1

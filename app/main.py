@@ -24,6 +24,7 @@ from app.services.conversation import (
     process_turn,
     transcribe_audio_bytes,
 )
+from app.services.groq_client import has_groq_key
 from app.services.rag_store import RAG_STORE
 from app.services.recommender import recommend_programs
 from app.services.skill_mapper import map_text_to_nsqf
@@ -68,7 +69,7 @@ class MapSkillsReq(BaseModel):
 def health() -> dict[str, Any]:
     return {
         "status": "ok",
-        "groq_configured": bool(os.getenv("GROQ_API_KEY")),
+        "groq_configured": has_groq_key(),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
         "nsqf_categories_count": len(NSQF_CATEGORIES),
         "programs_count": len(SKILLING_PROGRAMS),

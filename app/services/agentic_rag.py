@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import json
-import os
-import time
 from typing import Any
 
-import requests
-
 from app.data.skilling_programs import SKILLING_PROGRAMS
+from app.services.groq_client import groq_chat_completion, has_groq_key
 from app.services.rag_store import RAG_STORE
 from app.services.recommender import check_program_eligibility
 from app.services.skill_mapper import map_text_to_nsqf
@@ -155,21 +152,6 @@ def _execute_tool(name: str, args: dict[str, Any], sess: Any) -> dict[str, Any]:
     return {"error": f"Unknown tool: {name}"}
 
 
-def _post_groq_with_retry(api_key: str, payload: dict[str, Any]) -> requests.Response:
-    for attempt in range(2):
-        resp = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json=payload,
-            timeout=20,
-        )
-        if resp.status_code == 429 and attempt == 0:
-            time.sleep(2.5)
-            continue
-        return resp
-    return resp
-
-
 def run_agentic_rag_turn(
     sess: Any,
     next_slot: str,
@@ -179,8 +161,7 @@ def run_agentic_rag_turn(
 
     Returns (reply_text, trace). Returns (None, trace) if Groq is unavailable or fails.
     """
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
+    if not has_groq_key():
         return None, []
 
     trace: list[dict[str, Any]] = []
@@ -231,8 +212,7 @@ def run_agentic_rag_turn(
                 "temperature": 0.3,
                 "max_tokens": 2048,
             }
-            resp = _post_groq_with_retry(api_key, payload)
-            resp.raise_for_status()
+            resp = groq_chat_completion(payload, timeout=20)
             choice_msg = resp.json()["choices"][0]["message"]
             tool_calls = choice_msg.get("tool_calls") or []
 
@@ -275,10 +255,8 @@ def run_agentic_rag_turn(
                 )
 
         # Final synthesis call if max_steps exhausted on tool calls
-        resp = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
+        resp = groq_chat_completion(
+            {
                 "model": "openai/gpt-oss-20b",
                 "messages": messages,
                 "reasoning_effort": "low",
@@ -287,7 +265,6 @@ def run_agentic_rag_turn(
             },
             timeout=20,
         )
-        resp.raise_for_status()
         content = (resp.json()["choices"][0]["message"].get("content") or "").strip()
         return (content or None), trace
     except Exception:

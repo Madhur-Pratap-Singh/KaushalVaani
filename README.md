@@ -3,8 +3,6 @@
 > **Voice-Based Livelihood Mapping & Skilling Recommendation Agent**  
 > A voice-first Agentic RAG app that helps rural Indian workers discover government skilling programs by speaking in their own language.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
-
 ---
 
 ## 🌟 Features
@@ -72,20 +70,11 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 | Variable | Required | Description |
 |---|---|---|
-| `GROQ_API_KEY` | ✅ Yes | Groq API key for Whisper STT + LLM |
+| `GROQ_API_KEY` | ✅ Yes | Primary Groq API key for Whisper STT + LLM |
+| `GROQ_API_KEY_BACKUP` | Optional | Backup Groq API key used automatically if primary fails/hits rate limit |
 | `GEMINI_API_KEY` | Optional | Fallback LLM (Gemini) |
 
 Get a free Groq API key at [console.groq.com](https://console.groq.com)
-
----
-
-## ☁️ Deploy on Render (Free)
-
-1. Fork this repo
-2. Go to [render.com](https://render.com) → **New Web Service** → connect your fork
-3. Render auto-detects `render.yaml`
-4. In **Environment** tab → add `GROQ_API_KEY` secret
-5. Click **Deploy** — live in ~3 minutes!
 
 ---
 

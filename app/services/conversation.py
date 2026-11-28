@@ -10,6 +10,7 @@ from typing import Any
 
 from app.data.skilling_programs import SKILLING_PROGRAMS
 from app.services.agentic_rag import run_agentic_rag_turn
+from app.services.groq_client import groq_chat_completion, groq_transcribe, has_groq_key
 from app.services.recommender import recommend_programs
 from app.services.skill_mapper import map_text_to_nsqf
 
@@ -343,12 +344,9 @@ def process_turn(session_id: str, user_text: str, lang: str | None = None) -> Co
 
 
 def _try_groq_reply(sess: ConversationSession, next_slot: str = "occupation") -> str | None:
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
+    if not has_groq_key():
         return None
     try:
-        import requests
-
         history_text = "\n".join(f"{m['role']}: {m['text']}" for m in sess.messages[-6:])
         top_skill = sess.mapped_skills[0]["name"] if sess.mapped_skills else "Unknown yet"
         latest_user_text = next((m["text"] for m in reversed(sess.messages) if m["role"] == "user"), "")
@@ -391,10 +389,8 @@ def _try_groq_reply(sess: ConversationSession, next_slot: str = "occupation") ->
             f"Conversation:\n{history_text}\n\n"
             f"STRICT NEXT STEP ({next_slot}): {slot_instruction}"
         )
-        resp = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
+        resp = groq_chat_completion(
+            {
                 "model": "openai/gpt-oss-20b",
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.4,
@@ -402,7 +398,6 @@ def _try_groq_reply(sess: ConversationSession, next_slot: str = "occupation") ->
             },
             timeout=15,
         )
-        resp.raise_for_status()
         data = resp.json()
         return (data["choices"][0]["message"]["content"] or "").strip() or None
     except Exception:
@@ -443,11 +438,8 @@ def _try_gemini_reply(sess: ConversationSession) -> str | None:
 
 def transcribe_audio_bytes(audio_bytes: bytes, mime_type: str = "audio/webm", lang: str = "hi-IN") -> dict[str, Any]:
     """Transcribe uploaded audio using Groq Whisper (free tier) or Gemini 3.5 Transcribe."""
-    groq_key = os.getenv("GROQ_API_KEY")
-    if groq_key:
+    if has_groq_key():
         try:
-            import requests
-
             ext = "webm"
             if "wav" in mime_type:
                 ext = "wav"
@@ -475,9 +467,7 @@ def transcribe_audio_bytes(audio_bytes: bytes, mime_type: str = "audio/webm", la
                 "bn": "নমস্কার, আমার নাম, কাজ, দোকান, চাষ, সেলাই, ইলেকট্রিশিয়ান, অভিজ্ঞতা, পড়াশোনা, সার্টিফিকেট, ট্রেনিং, লোন।",
                 "en": "Hello, my name, work, general store, kirana shop, farming, tailoring, electrician, plumber, mechanic, years experience, 10th 12th pass, certificate, training, loan.",
             }
-            resp = requests.post(
-                "https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {groq_key}"},
+            resp = groq_transcribe(
                 files={"file": (f"audio.{ext}", audio_bytes, mime_type)},
                 data={
                     "model": "whisper-large-v3",
@@ -488,7 +478,6 @@ def transcribe_audio_bytes(audio_bytes: bytes, mime_type: str = "audio/webm", la
                 },
                 timeout=30,
             )
-            resp.raise_for_status()
             text = (resp.json().get("text") or "").strip()
             hallucinations = {"झाल", "झाला", "thank you.", "thank you", "thanks for watching.", "you"}
             if text.lower() in hallucinations:
