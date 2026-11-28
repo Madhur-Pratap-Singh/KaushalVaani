@@ -14,7 +14,9 @@ dependencies = [
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.34",
+    "requests>=2.31.0",
     "scikit-learn>=1.9.1",
+    "streamlit>=1.39.0",
     "uvicorn>=0.54.0",
 ]
 
